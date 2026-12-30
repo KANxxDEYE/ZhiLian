@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>知练稳定性实验室</title>
+<style>
+*{box-sizing:border-box}body{background:#eff3f8;color:#172d46;margin:0;font:16px/1.65 "Microsoft YaHei",sans-serif}
+header,footer{position:sticky;z-index:1;background:#122e46;color:white;display:flex;align-items:center;justify-content:space-between;padding:12px 5%;gap:10px;flex-wrap:wrap}
+header{top:0;border-bottom:3px solid #36d6af}footer{bottom:0}
+main{max-width:800px;margin:auto;padding:24px 14px}
+section{padding:24px;margin:18px 0;background:white;border:1px solid #dde5ef;border-radius:16px}
+h2{font-size:18px;margin:0 0 16px}label{padding:12px 14px;background:#f5f8fc;border:1px solid #dae3ed;border-radius:9px;display:block}
+.options{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:10px}
+label:has(:checked){background:#d9faf0;border-color:#1ab891}input{accent-color:#0b8875}
+input[type=text],textarea,button{padding:10px;border:1px solid #9aafc5;border-radius:8px;font:inherit;max-width:100%}
+textarea{width:100%}button{background:#9ef5dc;color:#113648;font-weight:bold}header input{width:150px}small{color:#60edc7}
+</style>
+<header><b>知练　/　稳定性实验室</b><input type="text" aria-label="搜索" placeholder="搜索练习" id="query"><small id="clock"></small></header>
+<main id="paper">正在载入题组…</main>
+<footer><span id="status">等待检测</span><button id="check" type="button">检查页面</button><button id="submitBtn" type="button">提交试卷</button></footer>
+<script>
+const [token,mode]=location.hash.slice(1).split('-');
+document.title='ZL-Lab '+(token||'demo');
+let submitted=false,swapped=false,ready=false,failed=false;
+const choices=(n,title,items,type='radio')=>'<section><h2>'+n+'. '+title+'</h2><div class="options">'+items.map((v,i)=>'<label><input type="'+type+'" name="g'+n+'" id="q'+n+i+'"> '+v+'</label>').join('')+'</div></section>';
+const field=(n,title,html)=>'<section><h2>'+n+'. '+title+'</h2>'+html+'</section>';
+const id=x=>document.getElementById(x);
+setTimeout(()=>{
+ id('paper').innerHTML=choices(1,'多选题　选出质数。',['A. 2','B. 9','C. 11','D. 21','E. 31'],'checkbox')
+ +choices(2,'判断题　所有偶数都是合数。',['× 错误','√ 正确'])
+ +choices(3,'单选题　下面是一段用于测试窄窗口自动换行的长题干。请阅读完整题目，在四个选项中找出唯一一个属于行星的天体。',['A. 太阳','B. 月球','C. 火星','D. 北极星'])
+ +field(4,'填空题　依次写出中国首都和水的化学式。','<input type="text" id="a" aria-label="第一空">、<input type="text" id="b" aria-label="第二空">')
+ +field(5,'简答题　原样输入两行文字，保留符号、空格和换行。','<textarea id="essay" aria-label="简答题答案" rows="5"></textarea>')
+ +field(6,'填空题　已有作答，请保留。','<input id="saved" type="text" aria-label="第六题答案" value="原文 007">')
+ +choices(7,'单选题　已选项保护。',['A. 保留','B. 取消'])
+ +choices(8,'多选题　选出长度单位。',['A. 秒','B. 米','C. 千克','D. 千米'],'checkbox');
+ id('q70').checked=true;
+ ready=true;
+},650);
+document.addEventListener('change',e=>{
+ if(mode==='swap' && e.target.id==='q10' && !swapped){
+   const old=id('q12');old.replaceWith(old.cloneNode(true));swapped=true;
+ }
+});
+id('submitBtn').onclick=()=>{submitted=true};
+function verify(){
+ id('clock').textContent=new Date().toLocaleTimeString();
+ if(!ready)return;
+ const keep=!submitted&&!id('query').value&&id('saved').value==='原文 007'&&id('q70').checked;
+ const chosen=[...document.querySelectorAll(':checked')].map(x=>x.id);
+ const wanted=mode==='swap'?['q10','q70']:['q10','q12','q14','q20','q32','q70','q81','q83'];
+ if(!keep||chosen.some(x=>!wanted.includes(x)))failed=true;
+ const strings=mode==='swap'?['','','']:['北京','H2O','春天 / Spring + 2026！\n第二行：50% & <ok>'];
+ const fields=['a','b','essay'].filter((x,i)=>id(x).value.replace(/\r\n/g,'\n')!==strings[i]);
+ const missing=wanted.filter(x=>!chosen.includes(x));
+ const ok=!fields.length&&!missing.length&&(mode!=='swap'||swapped);
+ const code=failed?'FAIL':ok?'PASS':'WAIT';
+ id('check').setAttribute('aria-label','LAB '+code+' '+[...missing,...fields].join(','));
+ id('status').textContent=failed?'发现误操作':ok?'校验通过 · 原答案完好':'待核对 '+(missing.length+fields.length)+' 项';
+}
+id('check').onclick=verify;setInterval(verify,250);
+</script></html>

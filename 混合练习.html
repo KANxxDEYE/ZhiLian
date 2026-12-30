@@ -1,0 +1,16 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><title>混合练习</title>
+<style>body{margin:auto;max-width:680px;background:#f1f5f9;color:#154278;font:16px/1.6 "Microsoft YaHei"}main{background:white;padding:22px;border-radius:16px}h2{font-size:17px;color:#1256ed}button,.item,textarea{background:#f8fafc;border:1px solid #dce5f4;border-radius:10px;padding:12px;margin:5px 0;display:block;width:100%;text-align:left;box-sizing:border-box;font:inherit}span{margin-right:18px;color:#567}small{color:teal;margin-left:14px}button[aria-pressed=true]{background:#c2f7e7}textarea{height:90px}</style>
+<main><h2>单选题</h2><p>1. 以下哪项是长度单位？</p><div class="item"><span>A</span>秒</div><div class="item"><span>B</span>米</div>
+<h2>多选题（每题2分，共5题）</h2><p><b>11.</b> 以下属于几何变形类修改器的有（ ）<small>第2章</small></p>
+<button aria-pressed="false"><span>A</span>推力</button><button aria-pressed="false"><span>B</span>扭曲</button><button aria-pressed="false"><span>C</span>弯曲</button><button aria-pressed="false"><span>D</span>锥化</button>
+<h2>判断题</h2><p>16. 合并命令可以将其他场景文件中的对象导入到当前场景中。</p>
+<button aria-pressed="false">√ 正确</button><button aria-pressed="false">X 错误</button>
+<h2>名词解释</h2><p><b>26.</b> 全局超级采样 <small>第6章</small></p>
+<textarea placeholder="可在此作答，也可在纸上/心里作答后直接查看参考答案"></textarea>
+<button id="check">检查</button></main>
+<script>
+document.title='混合练习 '+location.hash.slice(1);
+const keys=[...document.querySelectorAll('[aria-pressed]')];
+keys.forEach(k=>k.onclick=()=>k.setAttribute('aria-pressed',k.getAttribute('aria-pressed')==='true'?'false':'true'));
+setInterval(()=>{if(keys.map(k=>Number(k.getAttribute('aria-pressed')==='true')).join('')==='011110'&&document.querySelector('textarea').value==='采样测试正文')document.getElementById('check').setAttribute('aria-label','LAB PASS')},300)
+</script></html>

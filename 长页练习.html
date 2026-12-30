@@ -1,0 +1,22 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><title>知练长页演示 7539</title>
+<style>
+body{margin:0 auto;max-width:700px;background:#f1f5fb;color:#193957;font:22px/1.8 "Microsoft YaHei";padding:36px}
+h1{font-size:30px}p{margin:25px 0}label,button{display:block;background:white;border:2px solid #b7cce4;border-radius:14px;margin:32px 0;padding:34px 25px;cursor:pointer;font:inherit}
+input{margin-right:20px}label:has(:checked){background:#c0efd8;border-color:green}
+button{margin:55px auto 24px;padding:12px 42px}
+</style>
+<h1 id="heading">第 1 题　阅读理解</h1>
+<p>学校读书社在周末举办了一次图书交流活动。请阅读下面的记录，选择符合活动情况的选项。</p>
+<p>活动从上午九点开始。小林和同学们先把借来的图书按照主题分类，并在每个书架上贴好标签。</p>
+<p>十点以后，读者们来到现场，挑选自己喜欢的图书。中午十二点活动结束，大家一起整理了教室。</p>
+<p id="question">图书交流活动从几点开始？</p>
+<div id="choices"></div>
+<button onclick="advance()">下一题</button>
+<script>
+let n=1
+function render(){
+ choices.innerHTML=['上午九点开始','上午十点开始','中午十二点结束','下午三点结束'].map((s,i)=>'<label><input type="radio" name="choice" onchange="document.title=\'知练长页演示 7539 '+n+' '+i+'\'">'+'ABCD'[i]+'. '+s+'</label>').join('')
+}
+function advance(){if(n==1 && document.querySelector('input:checked')){n++;heading.textContent='第 2 题　阅读理解';question.textContent='图书交流活动几点结束？';render();scrollTo(0,0)}}
+render()
+</script></html>

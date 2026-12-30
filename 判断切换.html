@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><title>判断切换</title>
+<style>body{margin:0;font:18px/1.6 "Microsoft YaHei";color:#444}header{text-align:center;font-weight:bold}header,p,.row{padding:10px;border-bottom:1px solid #eee;margin:0}.row{cursor:pointer;display:flex;gap:16px}.row:after{content:"";margin-left:auto;border:1px solid #bbb;width:16px;height:16px;border-radius:50%}.selected:after{background:#2377ff}aside{margin-top:15px;border-top:12px solid #eee;padding:12px}footer{position:fixed;bottom:0;width:100%;display:flex}footer button{background:white;padding:12px;flex:1;border:0;border-top:1px solid #ddd}</style>
+<main></main><aside>题目解析<p>参考答案：B</p></aside><button id="status">记录</button>
+<footer><button>上一题</button><button>答题卡</button><button id="next">下一题</button><button>返回</button></footer><script>
+document.title="判断切换 "+location.hash.slice(1);
+let hits=[]
+function show(number) {
+ const q=number===1?['反馈越强体验越好，因此每个操作完成前都应弹出确认框。（　）','正确','错误']:['一年有十二个月。（　）','错误','正确']
+ document.querySelector('main').innerHTML='<header>判断题 '+number+'/5</header><p>'+q.shift()+'</p>'+q.map((s,i)=>'<div class="row"><span>'+('ABCD'[i])+'、</span>'+s+'</div>').join('')
+ document.querySelectorAll('.row').forEach((el,i)=>el.onclick=()=>{
+ hits.push(number+'-'+i);el.classList.add('selected')
+ document.querySelector('#status').textContent='记录 '+hits.join(',')
+
+ })
+}
+document.querySelector('#next').onclick=()=>{hits.push('next');show(2)}
+show(1)
+</script></html>

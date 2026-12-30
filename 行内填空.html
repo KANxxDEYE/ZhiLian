@@ -1,0 +1,18 @@
+<!doctype html><html lang="zh"><meta charset="utf-8"><title>行内填空</title>
+<style>body{margin:14px;background:#eff1f5;color:#17223b;font:16px/1.6 "Microsoft YaHei"}main{padding:20px;background:white;border-radius:16px;font-weight:bold}b{color:#7067ff}input{background:#ebeaff;width:90px;padding:4px;border:0;border-bottom:2px solid #7067ff;text-align:center;font:inherit;border-radius:6px 6px 0 0}footer{display:flex;gap:10px;margin-top:14px}button{padding:12px 20px;border:0;border-radius:10px;font:inherit}#go{background:#7067ff;color:white;flex:1}</style>
+<main><b>6.</b> 《红楼梦》的作者是<input>。</main>
+<footer><button disabled>上一题</button><button id="flag">标记</button><button id="go">下一题</button></footer>
+<script>
+document.title='行内填空 '+location.hash.slice(1)
+const go=document.querySelector('#go'),box=document.querySelector('main'),flag=document.querySelector('#flag')
+let n=6,wrong=false
+function check(){
+ const values=[...box.querySelectorAll('input')].map(t=>t.value).join('|')
+ return values===({6:'曹雪芹',7:'北京|上海',8:'已填答案'})[n]
+}
+go.onclick=()=>{
+ if(!check()||n>=8){wrong=true;flag.setAttribute('aria-label','FAIL');return}
+ if(++n===7)box.innerHTML='7. 中国的首都是<input>，东方明珠位于<input>市。'
+ else {box.innerHTML='8. 原有内容是<input value="已填答案">。';go.textContent='提交试卷';if(!wrong)flag.setAttribute('aria-label','LAB PASS')}
+}
+</script></html>
