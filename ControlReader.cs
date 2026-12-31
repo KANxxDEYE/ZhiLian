@@ -31,7 +31,7 @@ class ControlReader {
 
     // Chromium exposes many clickable HTML cards as unnamed Groups with text children.
     static readonly Regex Chosen=new Regex(@"(?:^|[\s_-])(?:selected|checked|active|chosen|picked|on|sel|checkedItem|isSelected|isChecked)(?:$|[\s_-])",RegexOptions.IgnoreCase);
-    static readonly Regex CardLabel=new Regex(@"^(?:[A-HＡ-Ｈ](?:[.．、:：)）\s]+|(?=[\u3400-\u9fff])).+|[√✓✔×✗✕Xx\s]*(?:正确|错误))$");
+    static readonly Regex CardLabel=new Regex(@"^(?:[(（][A-Ha-hＡ-Ｈａ-ｈ][)）]\s*.+|[A-Ha-hＡ-Ｈａ-ｈ][.．、:：)）\s]+.+|[A-HＡ-Ｈ][\u3400-\u9fff].*|[√✓✔×✗✕Xx\s]*(?:正确|错误))$");
     static bool IsNext(string name) {
         return Regex.IsMatch(name,@"^(?:下\s*一?\s*[题題]|Next(?:\s+question)?)\s*[→›»>》➜]?$",RegexOptions.IgnoreCase);
     }

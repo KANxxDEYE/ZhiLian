@@ -244,3 +244,41 @@ class ControlTests(unittest.TestCase):
     def test_inline_protected(self):
         for text in ["6. 您的密码是","6. 登录账号是","6. 验证码是"]:
             self.assertFalse(n.parse_nodes([node("Text",text,x=10,y=80),node("Edit","",x=120,y=78),node("Text","。",x=210,y=80)])[0])
+
+    def test_progress_without_explanation(self):
+        for prefix in [("（Ａ）","（Ｂ）"),("(a)","(b)"),("a. ","b. ")]:
+            nodes=[node("Text","单选题 1/3"),node("Text","哪个是长度单位？"),
+                   node("ChoiceInvoke",prefix[0]+"秒"),node("ChoiceInvoke",prefix[1]+"米"),
+                   node("Button","下一题 →")]
+            tasks,nxt=n.parse_nodes(nodes)
+            self.assertEqual(len(tasks),1)
+            self.assertEqual(tasks[0].counter,(1,3))
+            self.assertEqual(tasks[0].controls["B"]["display"],"米")
+            self.assertIs(nxt,nodes[-1])
+
+    def test_reverse_prefixed_judgment(self):
+        task=n.parse_nodes([node("Text","判断题 3/3"),node("Text","一小时有六十分钟。"),
+                            node("RadioButton","(A) 错误"),node("RadioButton","(B) 正确")])[0][0]
+        self.assertEqual(task.kind,"判断题")
+        self.assertEqual(task.controls["A"]["name"],"(B) 正确")
+        self.assertIn("A. 正确",task.text)
+
+    def test_counter_does_not_merge_numbered_questions(self):
+        tasks,_=n.parse_nodes([node("Text","单选题 1/3")]+self.nodes[:7])
+        self.assertEqual(len(tasks),2)
+        self.assertFalse(any(hasattr(t,"counter") for t in tasks))
+
+    def test_missing_card_letter(self):
+        nodes=[node("Text","单选题 1/3"),node("Text","以下哪项正确？"),
+               node("ChoiceInvoke","(a) 甲"),node("ChoiceInvoke","(c) 丙")]
+        self.assertFalse(n.parse_nodes(nodes)[0])
+
+    def test_manual_selection_while_waiting(self):
+        for role in ("RadioButton","CheckBox"):
+            self.nodes=[node("Text","1. 哪项正确？"),node(role,"A. 甲"),node(role,"B. 乙")]
+            def changed(*args):
+                self.nodes[2]["selected"]=True
+                return "A",""
+            with patch.object(n,"solve",side_effect=changed):
+                with self.assertRaisesRegex(ValueError,"选中状态"):self.execute(count=1)
+            self.assertFalse(self.actions)

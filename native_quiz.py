@@ -53,7 +53,7 @@ class Task:
         if self.kind in ("填空题","简答题"):
             return text+f"\n共 {len(self.controls)} 个答题框"
         for key,c in self.controls.items():
-            text+="\n"+key+". "+(c["display"] if "display" in c else re.sub(r"^[A-Ha-h][.、．:) ]+","",c["name"]))
+            text+="\n"+key+". "+(c["display"] if "display" in c else re.sub(r"^(?:[(（][A-Ha-hＡ-Ｈａ-ｈ][)）]\s*|[A-Ha-hＡ-Ｈａ-ｈ][.、．:：)） ]+)","",c["name"]))
         return text
     @property
     def done(self):
@@ -61,7 +61,8 @@ class Task:
 
 
 SECTION=re.compile(r"^(?:[一二三四五六七八九十]+[、.．]\s*)?(单项选择题|单选题|多项选择题|多选题|不定项选择题|判断题|名词解释|简答题|填空题|问答题)")
-LETTER=re.compile(r"^([A-H])(?:[.、:)．：\s]+(.*)|$)")
+LETTER=re.compile(r"^([A-Ha-h])(?:[.、:)\s]+(.*)|$)")
+PAREN=re.compile(r"^\(([A-Ha-h])\)\s*(.*)$")
 TRUTH=re.compile(r"^[√✓✔×✗✕Xx\s]*(正确|错误)$")
 LONG=re.compile(r"简答|问答|名词解释|可在此作答|参考答案|论述题")
 
@@ -113,13 +114,13 @@ def cards(block,section):
         if NEXT.fullmatch(name) or name in ("上一题","标记","确认答案","提交","提交试卷","交卷","查看参考答案","查看答案"):break
         if options and n["role"]=="Text" and options[-1]["source"]!="Text" and (name in (options[-1]["label"],options[-1]["key"],options[-1]["body"]) or name.rstrip(".、: ")==options[-1]["key"]):
             continue
-        m=LETTER.fullmatch(name) or re.fullmatch(r"([A-H])([㐀-鿿].*)",name)
+        m=PAREN.fullmatch(name) or LETTER.fullmatch(name) or re.fullmatch(r"([A-H])([㐀-鿿].*)",name)
         truth=TRUTH.fullmatch(name)
         if truth and options and not options[-1]["body"] and n["role"]=="Text":
             options[-1]["body"]=truth[1]
             continue
         if m or truth:
-            key=m[1] if m else ("A" if truth[1]=="正确" else "B")
+            key=m[1].upper() if m else ("A" if truth[1]=="正确" else "B")
             body=(m[2] or "") if m else truth[1]
             options.append(dict(n,role="Card",source=n["role"],key=key,body=body,label=name,truth=bool(truth)))
         elif not options:head.append(n)
@@ -176,7 +177,12 @@ def parse_nodes(nodes):
         if not m:continue
         end=next((j for j in range(i+1,len(nodes)) if nodes[j]["role"]=="Text" and
                   re.match(r"^(题目解析|试题解析|答案解析|参考答案|正确答案)",nodes[j]["name"])),None)
-        if end is None:continue
+        if end is None:
+            # A single progress header may be the only question number.
+            # Never collapse a numbered sheet or multiple counters into one task.
+            if any(v["role"]=="Text" and (NUMBER.match(v["name"]) or COUNTER.fullmatch(v["name"]))
+                   for v in nodes[i+1:]):continue
+            end=len(nodes)
         counter=int(m[2]),int(m[3])
         if not 1<=counter[0]<=counter[1]:return [],None
         nodes=[dict(n,name=f"{m[2]}. {m[1]}"),*nodes[i+1:end]]+[v for v in nodes[end:] if v["role"]=="Button" and NEXT.fullmatch(v["name"])]
@@ -209,9 +215,9 @@ def parse_nodes(nodes):
             mapping={}
             for i,c in enumerate(controls):
                 name=unicodedata.normalize("NFKC",c["name"]).strip()
-                m=re.match(r"^([A-Ha-h])(?:[.、:)]|\s)",name)
-                k=m[1].upper() if m else "ABCDEFGH"[i]
-                value=name[m.end():].strip() if m and "判断题" in stem else name
+                m=re.match(r"^(?:\(([A-Ha-h])\)|([A-Ha-h])(?:[.、:)]|\s))",name)
+                k=(m[1] or m[2]).upper() if m else "ABCDEFGH"[i]
+                value=name[m.end():].strip() if m else name
                 if value.strip("√×✓✗X ") in ("正确","错误"):
                     k="A" if "正确" in value else "B"
                     kind="判断题"
@@ -426,7 +432,7 @@ def run(hwnd,profile,count,action,stop,emit,retry):
             if pin is not None and (not c.get("identity") or c["identity"]!=t.controls[key].get("identity")):
                 raise ValueError("网页答题控件已替换，已停止。")
             if c["role"]!=t.controls[key]["role"] or c.get("source")!=t.controls[key].get("source"):raise ValueError("题目控件类型变化。")
-            if c.get("source")=="ChoiceInvoke":
+            if not writing:
                 selected={k for k,v in same[0].controls.items() if v["selected"]}
                 if selected!={k for k,_ in actions[:index]}:
                     raise ValueError("选中状态与预期不一致，已停止，未重复点击。")
@@ -451,6 +457,8 @@ def run(hwnd,profile,count,action,stop,emit,retry):
                 raise ValueError("已发送卡片点击，网页未返回预期选中状态，已停止，未重复点击。")
         if not same and writing:raise ValueError("填写后题目发生变化，请核对答案。")
         if same:
+            if not writing and {k for k,v in same[0].controls.items() if v["selected"]}!=set(letters):
+                raise ValueError("选中状态与预期不一致，已停止，未重复点击。")
             if any(not (same[0].controls[k]["filled"] if writing else same[0].controls[k]["selected"]) for k,_ in actions):
                 raise ValueError("未确认答案已生效，停止重复操作。")
         total+=1
