@@ -11,16 +11,17 @@ from capture import u, windows, grab, ocr
 from profiles import Profiles
 from solver import PRESETS, models, chat
 
-BG="#0c111b"
-CARD="#161e2c"
-BOX="#101724"
-EDGE="#2a374b"
-TEXT="#f1f5ff"
-MUTED="#a2b1c9"
-MINT="#5de6c0"
-BLUE="#a6baff"
-RED="#ff939f"
-TINT="#193a39"
+BG="#F1F4F2"
+CARD="#FFFFFF"
+BOX="#F6F8F7"
+EDGE="#DCE5E0"
+TEXT="#182E2B"
+MUTED="#607570"
+MINT="#096A56"
+BLUE="#14715F"
+RED="#BB4242"
+TINT="#E2F3EB"
+HOVER="#075342"
 FONT="Microsoft YaHei UI"
 
 
@@ -28,16 +29,30 @@ def panel(parent,bg=CARD,pad=0):
     return tk.Frame(parent,bg=bg,padx=pad,pady=pad)
 
 
+def card(parent,pad=18):
+    frame=panel(parent,CARD,pad)
+    # Mask only the corners so normal Tk geometry and keyboard focus still work.
+    if not hasattr(parent,"corners"):
+        tile=Image.new("RGB",(96,96),parent["bg"])
+        ImageDraw.Draw(tile).rounded_rectangle((0,0,95,95),48,fill=CARD)
+        corner=tile.crop((0,0,48,48)).resize((12,12),Image.Resampling.LANCZOS)
+        parent.corners=[ImageTk.PhotoImage(corner.rotate(i*90)) for i in range(4)]
+    for img,anchor in zip(parent.corners,("nw","sw","se","ne")):
+        tk.Label(frame,image=img,bd=0,padx=0,pady=0).place(
+            relx=int("e" in anchor),rely=int("s" in anchor),anchor=anchor,bordermode="outside")
+    return frame
+
+
 def label(parent,text="",color=TEXT,size=10,bold=False,**kw):
     return tk.Label(parent,text=text,bg=parent["bg"],fg=color,font=(FONT,-size-4,"bold" if bold else "normal"),anchor="w",**kw)
 
 
 def button(parent,text,fn,primary=False,**kw):
-    bg=MINT if primary else EDGE
-    fg=BG if primary else TEXT
+    bg=MINT if primary else "#EAF1EE"
+    fg=CARD if primary else TEXT
     b=tk.Button(parent,text=text,command=fn,bg=bg,fg=fg,bd=0,highlightthickness=0,
                 relief="flat",cursor="hand2",font=(FONT,-14,"bold"),padx=12,pady=7,disabledforeground="#7c8da6",
-                activebackground="#8df1d6" if primary else "#344761",activeforeground=fg,**kw)
+                activebackground=HOVER if primary else "#DBE9E3",activeforeground=fg,**kw)
     b.bind("<Enter>",lambda _:b.config(bg=b["activebackground"]) if b["state"]=="normal" else None)
     b.bind("<Leave>",lambda _:b.config(bg=bg))
     return b
@@ -55,7 +70,7 @@ def entry(parent,**kw):
 
 def output(parent,height):
     t=tk.Text(parent,bg=parent["bg"],fg=TEXT,relief="flat",wrap="char",width=10,height=height,
-              font=(FONT,-14),spacing3=4,state="disabled",selectbackground="#386885")
+              font=(FONT,-14),spacing3=4,state="disabled",selectbackground="#C6E9DB",selectforeground=TEXT)
     t.pack(fill="both",expand=True)
     bar=ttk.Scrollbar(parent,command=t.yview)
     def scroll(lo,hi):
@@ -85,9 +100,9 @@ def switch(parent,text,var):
     for active in (False,True):
         im=Image.new("RGB",(152,88),CARD)
         d=ImageDraw.Draw(im)
-        d.rounded_rectangle((0,4,151,83),40,fill=MINT if active else "#435269")
+        d.rounded_rectangle((0,4,151,83),40,fill=MINT if active else "#B9C8C3")
         x=83 if active else 11
-        d.ellipse((x,15,x+57,72),fill="#102322" if active else TEXT)
+        d.ellipse((x,15,x+57,72),fill=CARD)
         icons.append(ImageTk.PhotoImage(im.resize((38,22),Image.Resampling.LANCZOS)))
     control=tk.Checkbutton(row,image=icons[0],selectimage=icons[1],variable=var,indicatoron=False,
                            bd=0,highlightthickness=1,highlightbackground=CARD,highlightcolor=MINT,
@@ -134,10 +149,10 @@ class Studio(tk.Tk):
         icon=Image.new("RGBA",(128,128),(0,0,0,0))
         ink=ImageDraw.Draw(icon)
         ink.polygon([(0,28),(28,0),(127,0),(127,99),(99,127),(0,127)],fill=MINT)
-        ink.line([(28,36),(95,36),(33,92),(100,92)],fill=BG,width=14,joint="curve")
+        ink.line([(28,36),(95,36),(33,92),(100,92)],fill=CARD,width=14,joint="curve")
         self.brand=ImageTk.PhotoImage(icon)
         self.iconphoto(True,self.brand)
-        self.title("知练  3.10   ·   智能练习台")
+        self.title("知练  4.0   ·   智能练习台")
         self.configure(bg=BG)
         self.geometry(f"{min(1260,self.winfo_screenwidth()-30)}x{min(820,self.winfo_screenheight()-80)}")
         self.minsize(1000,650)
@@ -145,12 +160,12 @@ class Studio(tk.Tk):
         self.zoom=None
         self.option_add("*TCombobox*Listbox.background",BOX)
         self.option_add("*TCombobox*Listbox.foreground",TEXT)
-        self.option_add("*TCombobox*Listbox.selectBackground","#32516a")
+        self.option_add("*TCombobox*Listbox.selectBackground",MINT)
         style=ttk.Style(self)
         style.theme_use("clam")
-        style.configure("TCombobox",fieldbackground=BOX,background=EDGE,foreground=TEXT,arrowcolor=MINT,
+        style.configure("TCombobox",fieldbackground=BOX,background=BOX,foreground=TEXT,arrowcolor=MINT,
                         lightcolor=EDGE,darkcolor=EDGE,bordercolor=EDGE,padding=8)
-        style.map("TCombobox",fieldbackground=[("readonly",BOX)],foreground=[("readonly",TEXT)],
+        style.map("TCombobox",bordercolor=[("focus",MINT),("active","#A3C6B8")],background=[("active",TINT)],fieldbackground=[("readonly",BOX)],foreground=[("readonly",TEXT)],
                   selectbackground=[("readonly",BOX)],selectforeground=[("readonly",TEXT)])
         style.configure("Vertical.TScrollbar",background=EDGE,troughcolor=CARD,arrowcolor=MUTED,
                         lightcolor=CARD,darkcolor=CARD,bordercolor=CARD,arrowsize=10)
@@ -164,24 +179,30 @@ class Studio(tk.Tk):
         head=panel(self)
         head.pack(fill="x")
         logo=tk.Canvas(head,width=38,height=38,bg=CARD,highlightthickness=0)
-        logo.pack(side="left",padx=(22,10),pady=12)
-        logo.create_polygon(0,8,8,0,38,0,38,30,30,38,0,38,fill=MINT)
-        logo.create_line(9,11,28,11,10,27,29,27,fill=BG,width=4)
-        label(head,"知练",TEXT,17,True).pack(side="left")
-        label(head,"v3.10",MUTED,9).pack(side="left",padx=(8,28))
-        tk.Frame(head,width=1,height=22,bg=EDGE).pack(side="left",padx=(0,18))
+        logo.pack(side="left",padx=(24,10),pady=14)
+        logo.create_polygon(0,9,9,0,38,0,38,29,29,38,0,38,fill=MINT)
+        logo.create_line(9,11,28,11,10,27,29,27,fill=CARD,width=4)
+        label(head,"知练",TEXT,18,True).pack(side="left")
+        label(head,"V4.0",MUTED,8,True).pack(side="left",padx=(8,30))
         self.nav=[]
+        self.lines=[]
         for i,name in enumerate(("练习工作台","模型中心")):
-            b=tk.Button(head,text=name,command=lambda n=i:self.page(n),bg=CARD,fg=MUTED,bd=0,padx=18,
+            tab=panel(head)
+            tab.pack(side="left",fill="y",padx=16)
+            line=tk.Frame(tab,height=3,bg=CARD)
+            line.pack(side="bottom",fill="x")
+            b=tk.Button(tab,text=name,command=lambda n=i:self.page(n),bg=CARD,fg=MUTED,bd=0,padx=4,
                         font=(FONT,-15,"bold"),cursor="hand2",activebackground=CARD,activeforeground=MINT)
-            b.pack(side="left",pady=11,fill="y",padx=3)
+            b.pack(expand=True,fill="y")
             self.nav.append(b)
+            self.lines.append(line)
         self.state_label=label(head,"●   就绪",MINT,10,True)
         self.state_label.config(bg=TINT,padx=12,pady=5)
         self.state_label.pack(side="right",padx=(14,20))
         self.elapsed=label(head,"00:00",MUTED,11)
         self.elapsed.config(font=("Consolas",-15))
         self.elapsed.pack(side="right")
+        label(head,"用时",MUTED,9).pack(side="right",padx=8)
         self.after(500,self.clock_tick)
         self.pages=[panel(self,BG,14),panel(self,BG,14)]
         self.home()
@@ -200,7 +221,8 @@ class Studio(tk.Tk):
         if self.busy:return
         for i,(p,b) in enumerate(zip(self.pages,self.nav)):
             p.pack_forget()
-            b.config(fg=MINT if n==i else MUTED,bg=TINT if n==i else CARD)
+            b.config(fg=MINT if n==i else MUTED)
+            self.lines[i].config(bg=MINT if n==i else CARD)
         self.pages[n].pack(fill="both",expand=True)
 
     def clock_tick(self):
@@ -211,12 +233,12 @@ class Studio(tk.Tk):
 
     def home(self):
         p=self.pages[0]
-        rail=panel(p,CARD,16)
+        rail=card(p,18)
         rail.pack(side="left",fill="y",padx=(0,12))
-        rail.config(width=286)
+        rail.config(width=282)
         rail.pack_propagate(False)
         row=heading(rail,"练习设置","sliders",MINT)
-        link(row,"刷新窗口",self.refresh).pack(side="right")
+
         self.start_btn=button(rail,"▶    开始练习",lambda:self.start("auto"),True)
         self.start_btn.config(font=(FONT,-16,"bold"),pady=10)
         self.start_btn.pack(side="bottom",fill="x",pady=(8,0))
@@ -226,7 +248,10 @@ class Studio(tk.Tk):
         self.solve_btn=button(row,"只看解析",lambda:self.start("solve"))
         self.scan_btn.pack(side="left",expand=True,fill="x",padx=(0,4))
         self.solve_btn.pack(side="right",expand=True,fill="x",padx=(4,0))
-        label(rail,"目标窗口",MUTED,9).pack(fill="x",pady=(0,4))
+        row=panel(rail)
+        row.pack(fill="x",pady=(0,4))
+        label(row,"目标窗口",MUTED,9).pack(side="left")
+        link(row,"刷新窗口",self.refresh).pack(side="right")
         self.target=combo(rail,width=18)
         self.target.pack(fill="x")
         self.target.bind("<<ComboboxSelected>>",self.peek)
@@ -252,27 +277,28 @@ class Studio(tk.Tk):
         self.fill=tk.BooleanVar(value=True)
         self.switches=[switch(rail,name,var) for name,var in (
             ("优先读取标准控件",self.direct),("网页后台模式",self.background),("自动填写文字答案",self.fill))]
-        self.hint=label(rail,"",MUTED,9,justify="left")
+        self.hint=label(rail,"",MUTED,9,justify="left",padx=10,pady=8)
+        self.hint.config(bg=BOX)
         self.hint.pack(fill="x",pady=(4,0))
         for var in (self.background,self.direct,self.fill):
             var.trace_add("write",self.mode_hint)
 
         body=panel(p,BG)
         body.pack(fill="both",expand=True)
-        banner=panel(body,CARD,14)
+        banner=card(body,14)
         banner.pack(fill="x",pady=(0,12))
         self.progress=label(banner,"练习进度     0 / 1",TEXT,11,True)
         self.progress.pack(side="left",padx=(2,16))
         self.source=label(banner,"自动识别",BLUE,9,True,padx=10,pady=4)
-        self.source.config(bg="#25324b")
+        self.source.config(bg=TINT)
         self.source.pack(side="right",padx=(16,0))
         track=panel(banner,EDGE)
-        track.config(height=8)
+        track.config(height=6)
         track.pack(side="left",expand=True,fill="x")
         self.bar=tk.Frame(track,bg=MINT)
         self.bar.place(relwidth=0,relheight=1)
         self.mode_hint()
-        history=panel(body,CARD,14)
+        history=card(body,14)
         history.pack(side="bottom",fill="x",pady=(12,0))
         row=heading(history,"运行记录","log",MINT)
         link(row,"清空",lambda:write(self.history,"")).pack(side="right")
@@ -286,7 +312,7 @@ class Studio(tk.Tk):
         right.config(width=326)
         right.pack_propagate(False)
 
-        answer=panel(right,CARD,16)
+        answer=card(right,16)
         answer.pack(side="bottom",fill="x",pady=(12,0))
         row=heading(answer,"参考答案","answer",MINT)
         link(row,"复制",self.copy_answer).pack(side="right")
@@ -297,19 +323,26 @@ class Studio(tk.Tk):
         def fit_columns(event):
             right.config(width=max(270,min(415,int(event.width*.37))))
             short=event.height<635
-            self.reason.config(height=1 if short else 3)
-            self.history.config(height=2 if short else 3)
+            self.reason.config(height=2 if short else 3)
+            self.history.config(height=2 if short else 3,spacing3=2 if short else 4)
+            self.question.config(font=(FONT,-14 if short else -15),spacing3=2 if short else 6)
+            self.question.tag_configure("stem",font=(FONT,-14 if short else -16,"bold"),spacing3=4 if short else 9)
+            problem.config(pady=10 if short else 16)
+            self.notice.pack_configure(pady=(2,4) if short else (6,14))
+            rail.config(pady=13 if short else 20)
+            self.hint.config(pady=3 if short else 10)
             answer.config(pady=10 if short else 16)
         body.bind("<Configure>",fit_columns)
         self.reason.config(fg=MUTED)
-        write(self.reason,"完成解题后，这里会显示答案和解析。")
-        problem=panel(right,CARD,16)
+        write(self.reason,"解题后可查看答案和解析。")
+        problem=card(right,16)
         problem.pack(fill="both",expand=True)
         heading(problem,"题目内容","list")
         self.question=output(problem,4)
-        self.question.config(font=(FONT,-15),spacing3=5)
-        write(self.question,"点击「本地识别」查看题干和选项。")
-        stage=panel(body,CARD,14)
+        self.question.config(font=(FONT,-15),spacing3=6,fg=MUTED)
+        self.question.tag_configure("stem",foreground=TEXT,font=(FONT,-16,"bold"),spacing3=9)
+        write(self.question,"选择窗口后，点击「本地识别」\n预览题干和选项。")
+        stage=card(body,14)
         stage.pack(fill="both",expand=True)
         title=heading(stage,"窗口预览","screen")
         link(title,"放大预览",self.enlarge).pack(side="right")
@@ -318,6 +351,8 @@ class Studio(tk.Tk):
         self.canvas.bind("<Configure>",self.draw)
         self.canvas.bind("<Double-Button-1>",self.enlarge)
         self.canvas.bind("<Button-1>",self.open_picker)
+        self.canvas.config(takefocus=True)
+        self.canvas.bind("<Return>",lambda _:self.enlarge() if self.preview else self.open_picker())
         self.log("就绪。选择练习窗口后即可本地识别。")
 
     def reset_progress(self,*_):
@@ -341,7 +376,7 @@ class Studio(tk.Tk):
         self.log("已复制答案。")
 
     def open_picker(self,*_):
-        if not self.preview and not self.busy:
+        if not self.preview and not self.busy and self.target.get() not in self.targets:
             self.refresh()
             self.target.focus_set()
             self.target.event_generate("<Down>")
@@ -363,32 +398,49 @@ class Studio(tk.Tk):
         self.render(self.canvas)
         if self.zoom and self.zoom.winfo_exists():self.render(self.large)
 
+    def landscape(self,c,w,h):
+        if w<10 or h<10:return
+        # Scale the skyline with the panel, keeping type at native resolution.
+        c.config(bg="#F2F8F5")
+        x=w//2
+        sky=min(h*.42,190)
+        base=h-sky
+        def ridge(color,points):
+            coords=[(int(a*w),int(base+b*sky)) for a,b in points]
+            c.create_polygon(coords[0],*coords,coords[-1],(w,h),(w,h),(0,h),(0,h),fill=color,smooth=True,splinesteps=24)
+        r=int(min(32,sky*.18))
+        sx,sy=int(w*.74),int(base+.32*sky)
+        c.create_oval(sx-r,sy-r,sx+r,sy+r,fill="#F6B26E",outline="")
+        ridge("#D4E8DF",[(0,.28),(.15,.10),(.27,.35),(.39,.15),(.57,.53),(.76,.28),(.94,.50),(1,.29)])
+        ridge("#ACD4C4",[(0,.40),(.18,.52),(.30,.32),(.52,.73),(.66,.49),(.84,.60),(1,.26)])
+        ridge("#71AF9D",[(0,.32),(.20,.47),(.48,.86),(.66,.72),(.81,.55),(1,.47)])
+        ridge("#388775",[(0,.89),(.30,.88),(.55,.95),(.8,.68),(1,.55)])
+        ridge("#186655",[(0,.53),(.18,.64),(.35,.94),(.68,1.03),(1,.8)])
+        for a,b,size in ((.20,.03,6),(.25,.1,4),(.31,-.04,5)):
+            cx,cy=int(w*a),int(base+b*sky)
+            c.create_line(cx-size,cy-2,cx,cy+1,cx+size,cy-2,fill="#488578",width=2)
+        y=int(base*.48)
+        if self.busy or self.target.get() in self.targets:
+            c.create_text(x,y,text="正在练习" if self.busy else "已选择窗口",font=(FONT,-18,"bold"),fill=TEXT)
+            c.create_text(x,y+34,text="暂无窗口画面",font=(FONT,-13),fill=MUTED)
+            c.config(cursor="")
+            return
+        if h>330:
+            c.create_text(x,y-48,text="从一个窗口开始",font=(FONT,-21,"bold"),fill=TEXT)
+        c.create_text(x,y-13,text="支持浏览器和桌面应用",font=(FONT,-13),fill=MUTED)
+        c.create_rectangle(x-83,y+12,x+83,y+52,fill=MINT,outline="",tags="choose")
+        c.create_text(x,y+32,text="＋   选择练习窗口",font=(FONT,-14,"bold"),fill=CARD)
+        c.tag_bind("choose","<Enter>",lambda _:c.itemconfig("choose",fill=HOVER))
+        c.tag_bind("choose","<Leave>",lambda _:c.itemconfig("choose",fill=MINT))
+
     def render(self,c):
         c.delete("all")
         w,h=c.winfo_width(),c.winfo_height()
         c.config(cursor="hand2")
         if not self.preview:
-            x,y=w//2,h//2-37
-            for dx in range(-120,121,20):
-                for dy in range(-72,73,18):
-                    c.create_oval(x+dx-1,y+dy-1,x+dx+1,y+dy+1,fill=EDGE,outline="")
-            # Layered document and scan corners, centered even in the compact layout.
-            c.create_polygon(x-54,y-36,x+16,y-51,x+36,y+34,x-34,y+49,fill="#253354",outline="#415982",width=2)
-            c.create_rectangle(x-31,y-48,x+40,y+44,fill="#23334c",outline=BLUE,width=2)
-            c.create_rectangle(x-20,y-35,x+5,y-31,fill=BLUE,outline="")
-            for j,n in enumerate((33,24,30)):
-                top=y-14+j*17
-                c.create_oval(x-20,top,x-14,top+6,outline=MINT,width=2)
-                c.create_line(x-6,top+3,x-6+n,top+3,fill="#9cb3d6",width=2)
-            c.create_oval(x+17,y+17,x+56,y+56,fill=MINT,outline=BOX,width=3)
-            c.create_line(x+28,y+36,x+34,y+42,x+45,y+30,width=3,fill=BG)
-            for sign in (-1,1):
-                for vertical in (-1,1):
-                    a,b=x+sign*77,y+vertical*63
-                    c.create_line(a-sign*14,b,a,b,a,b-vertical*14,fill="#478880",width=2)
-            c.create_text(x,y+88,text="点击选择练习窗口",font=(FONT,-17,"bold"),fill=TEXT)
-            c.create_text(x,y+115,text="支持浏览器和桌面软件",font=(FONT,-13),fill=MUTED)
+            self.landscape(c,w,h)
             return
+        c.config(bg=BOX)
         im,q=self.preview
         scale=min(w/im.width,h/im.height)
         photo=im.resize((max(1,int(im.width*scale)),max(1,int(im.height*scale))),Image.Resampling.BILINEAR)
@@ -404,17 +456,20 @@ class Studio(tk.Tk):
 
     def manager(self):
         p=self.pages[1]
-        side=panel(p,CARD,18)
+        side=card(p,20)
+        side.config(width=282)
+        side.pack_propagate(False)
         side.pack(side="left",fill="y",padx=(0,14))
         label(side,"已保存的模型",TEXT,13,True).pack(fill="x",pady=(0,16))
         button(side,"＋   新建配置",self.new).pack(side="bottom",fill="x",pady=(14,0))
-        self.saved=tk.Listbox(side,bg=CARD,fg=TEXT,highlightthickness=0,selectbackground="#245049",
+        self.saved=tk.Listbox(side,bg=CARD,fg=TEXT,highlightthickness=0,selectbackground=TINT,
                               selectforeground=MINT,font=(FONT,-15),bd=0,width=24,exportselection=False,activestyle="none")
+        self.empty_models=label(side,"还没有保存的模型",MUTED,10)
         self.saved.pack(fill="both",expand=True)
         self.saved.bind("<<ListboxSelect>>",self.edit)
-        form=panel(p,CARD,18)
+        form=card(p,24)
         form.pack(fill="both",expand=True)
-        label(form,"模型中心",TEXT,16,True).pack(fill="x")
+        label(form,"模型配置",TEXT,17,True).pack(fill="x")
         label(form,"支持 Chat Completions 兼容接口。密钥使用当前 Windows 用户加密保存。",MUTED,9).pack(fill="x",pady=(4,16))
         grid=panel(form)
         grid.pack(fill="x")
@@ -431,10 +486,11 @@ class Studio(tk.Tk):
         for i,(name,widget) in enumerate(zip(("配置名称","服务商","接口根地址","API Key","模型 ID","输入类型"),
                                             (self.name,self.provider,self.base,self.key,self.model,self.input))):
             label(grid,name,MUTED).grid(row=i,column=0,sticky="w",padx=(0,18))
-            widget.grid(row=i,column=1,sticky="ew",pady=4,ipady=6 if type(widget) is tk.Entry else 0)
+            widget.grid(row=i,column=1,sticky="ew",pady=4,ipady=7 if type(widget) is tk.Entry else 0)
         button(grid,"获取列表",lambda:self.probe(True)).grid(row=4,column=2,padx=(8,0))
         self.feedback=label(form,"",MINT,10,wraplength=550,justify="left")
         self.feedback.pack(fill="x",pady=8)
+        self.feedback.config(bg=BOX,padx=12,pady=7)
         buttons=panel(form)
         buttons.pack(fill="x")
         button(buttons,"保存并使用",self.save,True).pack(side="left")
@@ -482,6 +538,8 @@ class Studio(tk.Tk):
             return
         self.saved.delete(0,"end")
         names=list(self.store.items)
+        if names:self.empty_models.pack_forget()
+        else:self.empty_models.pack(before=self.saved,fill="x")
         self.active["values"]=names
         self.active.set(self.store.active or "先添加模型")
         for name in names:self.saved.insert("end",name)
@@ -626,7 +684,7 @@ class Studio(tk.Tk):
             b.config(state="disabled" if running else "normal")
         color=RED if running else MINT
         self.start_btn.config(text="停止练习    F8" if running else "▶    开始练习",bg=color,
-                              activebackground="#ffb0bc" if running else "#8df1d6",
+                              activebackground="#983434" if running else HOVER,
                               command=self.cancel if running else lambda:self.start("auto"))
         self.start_btn.bind("<Leave>",lambda _:self.start_btn.config(bg=color))
 
@@ -636,8 +694,9 @@ class Studio(tk.Tk):
         self.started=time.monotonic()
         self.elapsed.config(text="00:00")
         self.running_controls(True)
+        if not self.preview:self.draw()
         for widget in (self.target,self.active,self.count):widget.config(state="disabled")
-        self.state_label.config(text="●   处理中",fg=BLUE,bg="#25324b")
+        self.state_label.config(text="●   处理中",fg=BLUE,bg=TINT)
         def worker():
             try:
                 fn()
@@ -663,7 +722,8 @@ class Studio(tk.Tk):
                 self.busy=False
                 self.started=None
                 self.running_controls(False)
-                self.state_label.config(text="●   "+v,fg=RED if v=="已停止" else MINT,bg="#442737" if v=="已停止" else TINT)
+                if not self.preview:self.draw()
+                self.state_label.config(text="●   "+v,fg=RED if v=="已停止" else MINT,bg="#FDE9E6" if v=="已停止" else TINT)
                 for widget in (self.target,self.active):widget.config(state="readonly")
                 self.count.config(state="normal")
             elif k=="source":self.source.config(text=v)
@@ -681,6 +741,7 @@ class Studio(tk.Tk):
                 self.result.config(text="—")
                 write(self.reason,"")
                 write(self.question,v)
+                self.question.tag_add("stem","1.0","1.end")
             elif k=="answer":
                 short=len(v[0])<=8 and "\n" not in v[0]
                 self.answer_text=v[0]

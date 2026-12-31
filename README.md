@@ -5,7 +5,7 @@
 
 
 
-# 知练 ZhiLian
+# 知练 ZhiLian 4.0
 
 Windows 桌面练习工具。选择浏览器或桌面窗口，先在本地读取题目，再按需调用兼容 Chat Completions 的模型获取解析或填写答案。
 
@@ -14,7 +14,7 @@ Windows 桌面练习工具。选择浏览器或桌面窗口，先在本地读取
 ## 第一次使用
 
 1. 从 Releases 下载 `ZhiLian.exe`，无需安装 Python。使用视觉识别时请确保系统已安装对应的 Windows OCR 语言包。
-2. 可先下载源码并解压，用 Edge 或 Chrome 打开 [综合练习.html](综合练习.html)。在工作台刷新窗口列表，选择练习窗口。
+2. 可先下载源码并解压，用 Edge 或 Chrome 打开 [综合练习.html](综合练习.html)。点击工作台预览区的「选择练习窗口」，或在左侧刷新窗口列表并选择。
 3. 点击「本地识别」核对题干和选项，这一步不调用模型。
 4. 在「模型中心」填写服务商、接口根地址和模型 ID。按服务商要求填写密钥，测试后保存。支持本地 Ollama 和兼容服务。
 5. 先点「只看解析」，确认结果后再设定题数并开始。**按 F8 停止**，已发出的请求可能稍后才返回。
@@ -53,6 +53,6 @@ py -3.13 -m venv .venv
 .\build.bat
 ```
 
-当前版本生成 `dist\V3.10\ZhiLian.exe`。离线测试使用模拟响应。另可运行 `judge_test.py`、`inline_test.py`、`next_test.py` 或 `browser_stress.py`。这些脚本会打开本机 Edge 和 Chrome 的样题窗口，执行实际控件操作，结束时关闭测试窗口。建议两个浏览器分开运行。
+当前版本生成 `dist\V4.0\ZhiLian.exe`。离线测试使用模拟响应。另可运行 `judge_test.py`、`inline_test.py`、`next_test.py` 或 `browser_stress.py`。这些脚本会打开本机 Edge 和 Chrome 的样题窗口，执行实际控件操作，结束时关闭测试窗口。建议两个浏览器分开运行。
 
 反馈问题时请注明 Windows 和浏览器版本、页面缩放、所用模式，以及脱敏后的错误信息。
